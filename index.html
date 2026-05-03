@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>處理消防事故資訊要點</title>
+    <!-- 引入 html2canvas 用於將網頁轉換為圖片 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --mtr-green: #90EE90;
+            --dark-text: #333;
+            --bg-color: #f4f7f6;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--dark-text);
+            padding: 10px;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .header {
+            background-color: var(--mtr-green);
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        .form-group {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group:last-child {
+            border-bottom: none;
+        }
+        .question-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+        .input-row label {
+            white-space: nowrap;
+        }
+        input[type="text"], input[type="number"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        /* 語音按鈕樣式 */
+        .mic-btn {
+            background-color: #fff;
+            border: 1px solid #ccc;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .mic-btn:active {
+            background-color: #e0e0e0;
+        }
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .radio-group label {
+            background-color: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid #ddd;
+        }
+        input[type="radio"] {
+            margin-right: 5px;
+        }
+        .casualty-inputs {
+            display: none;
+            margin-top: 10px;
+            align-items: center;
+            gap: 10px;
+        }
+        .action-buttons {
+            padding: 20px;
+            text-align: center;
+        }
+        .btn-export {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            width: 100%;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,123,255,0.3);
+        }
+        #result-image-container {
+            display: none;
+            padding: 20px;
+            text-align: center;
+        }
+        #result-image-container img {
+            max-width: 100%;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .instructions {
+            color: #d9534f;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="report-form">
+    <div class="header">
+        <span>處理消防事故資訊要點</span>
+        <span>*重要資訊</span>
+    </div>
+
+    <!-- 1. 事發地點及起火原因 -->
+    <div class="form-group">
+        <div class="question-title">1. 事發地點及起火原因？</div>
+        <div class="input-row">
+            <label>地點:</label>
+            <input type="text" id="location" placeholder="輸入地點">
+            <button class="mic-btn" onclick="startDictation('location')" title="語音輸入">🎤</button>
+        </div>
+        <div class="input-row">
+            <label>原因:</label>
+            <input type="text" id="cause" placeholder="輸入原因">
+            <button class="mic-btn" onclick="startDictation('cause')" title="語音輸入">🎤</button>
+        </div>
+    </div>
+
+    <!-- 2. 有煙/火/爆炸？ -->
+    <div class="form-group">
+        <div class="question-title">2. 有煙/火/爆炸？</div>
+        <div class="radio-group">
+            <label><input type="radio" name="status" value="煙"> 煙</label>
+            <label><input type="radio" name="status" value="火"> 火</label>
+            <label><input type="radio" name="status" value="爆炸"> 爆炸</label>
+            <label><input type="radio" name="status" value="No"> No</label>
+        </div>
+    </div>
+
+    <!-- 3. 被困人數 -->
+    <div class="form-group">
+        <div class="question-title">3. 被困人數(如有)？</div>
+        <div class="input-row">
+            <input type="number" id="trapped" placeholder="0">
+            <span>人</span>
+        </div>
+    </div>
+
+    <!-- 4. 港鐵主管人員名稱及 ICP 位置 -->
+    <div class="form-group">
+        <div class="question-title">4. 港鐵主管人員名稱及 ICP 位置 (如有)</div>
+        <div class="input-row">
+            <label>名稱:</label>
+            <input type="text" id="pic_name" placeholder="人員名稱">
+            <button class="mic-btn" onclick="startDictation('pic_name')">🎤</button>
+        </div>
+        <div class="input-row">
+            <label>ICP:</label>
+            <input type="text" id="icp_location" placeholder="ICP位置">
+            <button class="mic-btn" onclick="startDictation('icp_location')">🎤</button>
+        </div>
+    </div>
+
+    <!-- 5. 事故現場工作人員數目 -->
+    <div class="form-group">
+        <div class="question-title">5. 事故現場工作人員數目？</div>
+        <div class="input-row">
+            <input type="number" id="staff_count" placeholder="0">
+            <span>人</span>
+        </div>
+    </div>
+
+    <!-- 6. 人員傷亡？ -->
+    <div class="form-group">
+        <div class="question-title">6. 人員傷亡？</div>
+        <div class="radio-group">
+            <label><input type="radio" name="casualty" value="Yes" onchange="toggleCasualty(true)"> Yes</label>
+            <label><input type="radio" name="casualty" value="No" onchange="toggleCasualty(false)"> No</label>
+        </div>
+        <div class="casualty-inputs" id="casualty-details">
+            <label>傷:</label>
+            <input type="number" id="injured" style="width: 60px;" placeholder="0">
+            <label>亡:</label>
+            <input type="number" id="dead" style="width: 60px;" placeholder="0">
+            <span>人</span>
+        </div>
+    </div>
+
+    <!-- 7. 存放危險品 -->
+    <div class="form-group">
+        <div class="question-title">7. 火場附近有否存放危險品/易燃物？</div>
+        <div class="radio-group">
+            <label><input type="radio" name="dg" value="Yes"> Yes</label>
+            <label><input type="radio" name="dg" value="No"> No</label>
+        </div>
+    </div>
+
+    <!-- 8. 隧道消防喉管水閥 -->
+    <div class="form-group">
+        <div class="question-title">8. [如涉及路軌上] 隧道消防喉管水閥是否已開啟？</div>
+        <div class="radio-group">
+            <label><input type="radio" name="valve" value="Yes"> Yes</label>
+            <label><input type="radio" name="valve" value="No"> No</label>
+        </div>
+    </div>
+</div>
+
+<div class="action-buttons" id="action-area">
+    <button class="btn-export" onclick="exportToImageAndEmail()">導出圖片並發送電郵</button>
+</div>
+
+<!-- 生成圖片後的顯示區 -->
+<div id="result-image-container">
+    <div class="instructions">請長按下方圖片選擇「拷貝(Copy)」，然後點擊下方按鈕前往電郵貼上！</div>
+    <img id="generated-image" src="" alt="報告圖片">
+    <button class="btn-export" style="background-color: #28a745;" onclick="openEmailApp()">打開電郵 App (tst@mtr.com.hk)</button>
+    <button class="btn-export" style="background-color: #6c757d; margin-top: 10px;" onclick="resetForm()">返回修改</button>
+</div>
+
+<script>
+    // 語音輸入功能 (廣東話)
+    function startDictation(inputId) {
+        if (window.hasOwnProperty('webkitSpeechRecognition')) {
+            var recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = "zh-HK"; // 設定為香港粵語
+            recognition.start();
+
+            recognition.onresult = function(e) {
+                document.getElementById(inputId).value = e.results[0][0].transcript;
+                recognition.stop();
+            };
+
+            recognition.onerror = function(e) {
+                alert("語音識別錯誤，請確認已授權麥克風權限。");
+                recognition.stop();
+            }
+        } else {
+            alert("你目前的瀏覽器不支援語音輸入功能（建議使用 Chrome 或 Safari）。");
+        }
+    }
+
+    // 控制傷亡輸入框顯示/隱藏
+    function toggleCasualty(show) {
+        document.getElementById('casualty-details').style.display = show ? 'flex' : 'none';
+        if (!show) {
+            document.getElementById('injured').value = '';
+            document.getElementById('dead').value = '';
+        }
+    }
+
+    // 導出圖片並準備電郵
+    function exportToImageAndEmail() {
+        // 將視窗捲回最頂部以防 html2canvas 截圖移位
+        window.scrollTo(0,0);
+        
+        // 隱藏不必要的按鈕進行截圖
+        const actionArea = document.getElementById('action-area');
+        actionArea.style.display = 'none';
+
+        // 將語音按鈕隱藏讓截圖更乾淨（可選）
+        const micBtns = document.querySelectorAll('.mic-btn');
+        micBtns.forEach(btn => btn.style.display = 'none');
+
+        const elementToCapture = document.getElementById('report-form');
+        
+        html2canvas(elementToCapture, { scale: 2 }).then(canvas => {
+            // 恢復介面按鈕
+            micBtns.forEach(btn => btn.style.display = 'flex');
+            elementToCapture.style.display = 'none'; // 隱藏原表單
+            
+            // 顯示圖片
+            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+            document.getElementById('generated-image').src = imgData;
+            document.getElementById('result-image-container').style.display = 'block';
+        });
+    }
+
+    // 打開電郵App
+    function openEmailApp() {
+        const email = "tst@mtr.com.hk";
+        const subject = encodeURIComponent("消防事故資訊要點匯報");
+        const body = encodeURIComponent("你好，\n\n有關消防事故資訊，請參閱我在此貼上的圖片（請於此處長按並貼上圖片）。\n\n謝謝。");
+        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    }
+
+    // 重置表單視圖
+    function resetForm() {
+        document.getElementById('report-form').style.display = 'block';
+        document.getElementById('action-area').style.display = 'block';
+        document.getElementById('result-image-container').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
